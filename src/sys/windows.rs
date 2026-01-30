@@ -86,7 +86,7 @@ impl Mouse {
 
     pub fn new() -> Result<Mouse, Box<dyn std::error::Error>> {
         Ok(Mouse {
-            user32: libloading::Library::new("user32").unwrap(),
+            user32: libloading::Library::new("user32")?,
         })
     }
 
