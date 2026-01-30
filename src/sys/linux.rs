@@ -47,11 +47,11 @@ extern "C" {
 }
 
 impl Mouse {
-    pub fn new() -> Self {
-        Mouse {
+    pub fn new() -> Result<Mouse, Box<dyn std::error::Error>> {
+        Ok(Mouse {
             xdo: unsafe { xdo_new(ptr::null()) },
             current_window: 0
-        }
+        })
     }
 
     pub fn move_to(&self, x: i32, y: i32) -> Result<(), Box<dyn Error>> {

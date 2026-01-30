@@ -84,10 +84,10 @@ impl Mouse {
         }
     }
 
-    pub fn new() -> Mouse {
-        Mouse {
+    pub fn new() -> Result<Mouse, Box<dyn std::error::Error>> {
+        Ok(Mouse {
             user32: libloading::Library::new("user32").unwrap(),
-        }
+        })
     }
 
     pub fn move_to(&self, x: i32, y: i32) -> Result<(), Box<dyn std::error::Error>> {

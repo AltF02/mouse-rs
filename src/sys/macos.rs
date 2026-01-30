@@ -54,7 +54,7 @@ impl Mouse {
         )
     }
 
-    pub fn new() -> Mouse {
+    pub fn new() -> Result<Mouse, Box<dyn std::error::Error>> {
         Mouse
     }
 
