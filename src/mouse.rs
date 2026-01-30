@@ -9,8 +9,8 @@ pub struct Mouse(sys::Mouse);
 #[allow(unreachable_code, unused_variables)]
 impl Mouse {
     /// This method creates a new mouse instance, must always be run before anything else
-    pub fn new() -> Mouse {
-        Mouse(sys::Mouse::new())
+    pub fn new() -> Result<Mouse, Box<dyn std::error::Error>> {
+        Ok(Mouse(sys::Mouse::new()?))
     }
 
     /// This method moves the mouse around
