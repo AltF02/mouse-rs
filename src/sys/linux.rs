@@ -4,8 +4,8 @@ use std::error::Error;
 
 use libc;
 
-use libc::{c_int, c_void, c_char};
-use std::{ptr};
+use libc::{c_char, c_int, c_void};
+use std::ptr;
 
 type XDO = *const c_void;
 type WINDOW = c_int;
@@ -16,7 +16,7 @@ fn xdo_translate_key(key: &Keys) -> c_int {
         Keys::LEFT => 1,
         Keys::WHEEL | Keys::MIDDLE => 2,
         Keys::RIGHT => 3,
-        _ => panic!("Invalid key passed: {:?}", key)
+        _ => panic!("Invalid key passed: {:?}", key),
     }
 }
 
@@ -31,7 +31,7 @@ impl From<(c_int, c_int)> for Point {
 
 pub struct Mouse {
     xdo: XDO,
-    current_window: c_int
+    current_window: c_int,
 }
 
 #[link(name = "xdo")]
@@ -50,7 +50,7 @@ impl Mouse {
     pub fn new() -> Result<Mouse, Box<dyn std::error::Error>> {
         Ok(Mouse {
             xdo: unsafe { xdo_new(ptr::null()) },
-            current_window: 0
+            current_window: 0,
         })
     }
 
@@ -62,16 +62,12 @@ impl Mouse {
     }
 
     pub fn press<'a>(&self, key: &'a Keys) -> Result<(), Box<dyn Error>> {
-        unsafe {
-            xdo_mouse_down(self.xdo, self.current_window, xdo_translate_key(key))
-        }
+        unsafe { xdo_mouse_down(self.xdo, self.current_window, xdo_translate_key(key)) }
         Ok(())
     }
 
     pub fn release<'a>(&self, key: &'a Keys) -> Result<(), Box<dyn Error>> {
-        unsafe {
-            xdo_mouse_up(self.xdo, self.current_window, xdo_translate_key(key))
-        }
+        unsafe { xdo_mouse_up(self.xdo, self.current_window, xdo_translate_key(key)) }
         Ok(())
     }
 
@@ -81,7 +77,12 @@ impl Mouse {
             let mut x: c_int = 0;
             let mut y: c_int = 0;
             let mut _screen_num: c_int = 0;
-            xdo_get_mouse_location(self.xdo, &mut x as INTPTR, &mut y as INTPTR, &mut _screen_num as INTPTR);
+            xdo_get_mouse_location(
+                self.xdo,
+                &mut x as INTPTR,
+                &mut y as INTPTR,
+                &mut _screen_num as INTPTR,
+            );
             pos = (x, y).into();
         }
 
@@ -106,8 +107,8 @@ impl Mouse {
 
 impl Drop for Mouse {
     fn drop(&mut self) {
-        unsafe { 
-            xdo_free(self.xdo); 
+        unsafe {
+            xdo_free(self.xdo);
         }
     }
 }
