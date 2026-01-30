@@ -1,6 +1,7 @@
 use crate::types::keys::Keys;
 use crate::types::Point;
-use std::error::Error;
+use std::error;
+use std::fmt;
 
 use libc;
 
@@ -10,6 +11,8 @@ use std::ptr;
 type XDO = *const c_void;
 type WINDOW = c_int;
 type INTPTR = *mut c_int;
+
+const XDO_SUCCESS: c_int = 0;
 
 fn xdo_translate_key(key: &Keys) -> c_int {
     match key {
@@ -26,6 +29,28 @@ impl From<(c_int, c_int)> for Point {
             x: other.0 as _,
             y: other.1 as _,
         }
+    }
+}
+
+/// xdo logs errors to stderr (sometimes!) and does not communicate them back to
+/// the caller in a programmatic way, so the best we can do is a generic
+/// "<operation> failed" :/
+#[derive(Debug)]
+pub struct Error;
+
+impl error::Error for Error {}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "xdo operation failed")
+    }
+}
+
+fn check_xdo(result: c_int) -> Result<(), Box<dyn error::Error>> {
+    if result == XDO_SUCCESS {
+        Ok(())
+    } else {
+        Err(Box::new(Error))
     }
 }
 
@@ -47,49 +72,54 @@ extern "C" {
 }
 
 impl Mouse {
-    pub fn new() -> Result<Mouse, Box<dyn std::error::Error>> {
+    pub fn new() -> Result<Mouse, Box<dyn error::Error>> {
+        let xdo = unsafe { xdo_new(ptr::null()) };
+        if xdo.is_null() {
+            return Err(Box::new(Error));
+        }
+
         Ok(Mouse {
-            xdo: unsafe { xdo_new(ptr::null()) },
+            xdo,
             current_window: 0,
         })
     }
 
-    pub fn move_to(&self, x: i32, y: i32) -> Result<(), Box<dyn Error>> {
-        unsafe {
-            xdo_move_mouse(self.xdo, x as c_int, y as c_int, 0);
-        }
-        Ok(())
+    pub fn move_to(&self, x: i32, y: i32) -> Result<(), Box<dyn error::Error>> {
+        let result = unsafe { xdo_move_mouse(self.xdo, x as c_int, y as c_int, 0) };
+        check_xdo(result)
     }
 
-    pub fn press<'a>(&self, key: &'a Keys) -> Result<(), Box<dyn Error>> {
-        unsafe { xdo_mouse_down(self.xdo, self.current_window, xdo_translate_key(key)) }
-        Ok(())
+    pub fn press<'a>(&self, key: &'a Keys) -> Result<(), Box<dyn error::Error>> {
+        let result =
+            unsafe { xdo_mouse_down(self.xdo, self.current_window, xdo_translate_key(key)) };
+        check_xdo(result)
     }
 
-    pub fn release<'a>(&self, key: &'a Keys) -> Result<(), Box<dyn Error>> {
-        unsafe { xdo_mouse_up(self.xdo, self.current_window, xdo_translate_key(key)) }
-        Ok(())
+    pub fn release<'a>(&self, key: &'a Keys) -> Result<(), Box<dyn error::Error>> {
+        let result = unsafe { xdo_mouse_up(self.xdo, self.current_window, xdo_translate_key(key)) };
+        check_xdo(result)
     }
 
-    pub fn get_position(&self) -> Result<Point, Box<dyn Error>> {
+    pub fn get_position(&self) -> Result<Point, Box<dyn error::Error>> {
         let pos: Point;
         unsafe {
             let mut x: c_int = 0;
             let mut y: c_int = 0;
             let mut _screen_num: c_int = 0;
-            xdo_get_mouse_location(
+            let result = xdo_get_mouse_location(
                 self.xdo,
                 &mut x as INTPTR,
                 &mut y as INTPTR,
                 &mut _screen_num as INTPTR,
             );
+            check_xdo(result)?;
             pos = (x, y).into();
         }
 
         Ok(pos)
     }
 
-    pub fn wheel(&self, mut delta: i32) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn wheel(&self, mut delta: i32) -> Result<(), Box<dyn error::Error>> {
         let key = if delta < 0 { 4 } else { 5 };
 
         if delta < 0 {
@@ -97,9 +127,8 @@ impl Mouse {
         }
 
         for _ in 0..delta {
-            unsafe {
-                xdo_click_window(self.xdo, self.current_window, key);
-            }
+            let result = unsafe { xdo_click_window(self.xdo, self.current_window, key) };
+            check_xdo(result)?;
         }
         Ok(())
     }
