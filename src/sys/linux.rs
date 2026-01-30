@@ -40,10 +40,10 @@ extern "C" {
     fn xdo_free(xdo: XDO);
 
     fn xdo_move_mouse(xdo: XDO, x: c_int, y: c_int, screen: c_int) -> c_int;
-    fn xdo_mouse_down(xdo: XDO, window: WINDOW, button: c_int);
-    fn xdo_mouse_up(xdo: XDO, window: WINDOW, button: c_int);
-    fn xdo_click_window(xdo: XDO, window: WINDOW, button: c_int);
-    fn xdo_get_mouse_location(xdo: XDO, x: INTPTR, y: INTPTR, screen_num: INTPTR);
+    fn xdo_mouse_down(xdo: XDO, window: WINDOW, button: c_int) -> c_int;
+    fn xdo_mouse_up(xdo: XDO, window: WINDOW, button: c_int) -> c_int;
+    fn xdo_click_window(xdo: XDO, window: WINDOW, button: c_int) -> c_int;
+    fn xdo_get_mouse_location(xdo: XDO, x: INTPTR, y: INTPTR, screen_num: INTPTR) -> c_int;
 }
 
 impl Mouse {
